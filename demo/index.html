@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#FBFBFD" />
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml" />
+<title>AEVOS Demo</title>
+<style>
+  :root { --paper:#fbfbfd; --ink:#1d1d1f; --rule:#d2d2d7; --brand:#0b5f57; --brand-d:#084a44; --data:#1d4fd7; --muted:#6e6e73; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--paper); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans HK", "Microsoft JhengHei", sans-serif; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  main { text-align: center; max-width: 360px; }
+  .mark { width: 72px; height: 72px; margin: 0 auto 20px; }
+  .spin { transform-origin: 32px 32px; animation: spin 1.4s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 8px; letter-spacing: .02em; }
+  p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.6; }
+  button { margin-top: 20px; min-height: 44px; padding: 0 24px; border-radius: 999px; border: 0; background: var(--brand); color: #fff; font-size: 16px; font-family: inherit; }
+  button:active { background: var(--brand-d); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><g id="ring"><path class="spin" d="M47.6 14.3A23.5 23.5 0 1 0 55.5 32" fill="none" stroke="#0B5F57" stroke-width="8"/></g><circle cx="32" cy="32" r="8.5" fill="#1D4FD7"/></svg>
+  <section id="loading" role="status">
+    <h1>正在連接 AEVOS…</h1>
+    <p>就嚟好，請稍等一陣。</p>
+  </section>
+  <section id="offline" hidden>
+    <h1>Demo 暫時離線</h1>
+    <p>示範服務而家未開，或者正喺度重新啟動。請稍後再試。</p>
+    <button id="retry" type="button">再試一次</button>
+  </section>
+</main>
+<script>
+(function () {
+  var loading = document.getElementById('loading'), offline = document.getElementById('offline');
+  var spin = document.querySelector('.spin');
+  function showOffline() { loading.hidden = true; offline.hidden = false; spin.style.animation = 'none'; }
+  function showLoading() { offline.hidden = true; loading.hidden = false; spin.style.animation = ''; }
+  function go() {
+    showLoading();
+    var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 8000);
+    fetch('demo-endpoint.json?t=' + Date.now(), { cache: 'no-store', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw new Error('json'); return r.json(); })
+      .then(function (j) {
+        var u = j && typeof j.endpoint === 'string' ? j.endpoint : '';
+        if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/?$/.test(u)) throw new Error('offline');
+        // 先確認 tunnel 真係通，免得轉跳去一個死網址
+        return fetch(u, { mode: 'no-cors', cache: 'no-store', signal: ctl.signal }).then(function () { return u; });
+      })
+      .then(function (u) { clearTimeout(timer); location.replace(u); })
+      .catch(function () { clearTimeout(timer); showOffline(); });
+  }
+  document.getElementById('retry').addEventListener('click', go);
+  go();
+})();
+</script>
+</body>
+</html>
