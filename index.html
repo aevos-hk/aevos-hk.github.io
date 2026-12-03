@@ -1,25 +1,58 @@
 <!doctype html>
-<html lang="zh-Hant-HK">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' data: blob: https://api.aevos.health https://text.pollinations.ai https://openrouter.ai https://api.openai.com https://api.deepseek.com https://r4.smarthealthit.org https://hapi.fhir.org https://data.rcsb.org https://models.rcsb.org https://search.rcsb.org https://rest.uniprot.org https://alphafold.ebi.ac.uk https://www.ebi.ac.uk http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'none'" />
-<meta name="referrer" content="no-referrer" />
-<meta name="color-scheme" content="light" />
-<meta name="theme-color" content="#FBFBFD" />
-<meta name="description" content="Aevos 齡界：AI 健康管家、3D 人體探索、健康紀錄分層管理、主動提醒及生物科技研究。" />
+<meta name="theme-color" content="#000000" />
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
-<link rel="apple-touch-icon" href="icons/icon-180.png" />
-<link rel="manifest" href="manifest.webmanifest" />
-<meta name="apple-mobile-web-app-title" content="Aevos" />
-<title>Aevos 齡界 — AI 健康管家</title>
-  <script type="module" crossorigin src="/assets/index-B3R9sl2C.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/kit-2iPpYjFb.js">
-  <link rel="modulepreload" crossorigin href="/assets/db-xU66-Hoj.js">
-  <link rel="modulepreload" crossorigin href="/assets/store-DJ0KnaET.js">
-  <link rel="modulepreload" crossorigin href="/assets/data-C-BCTMsx.js">
-  <link rel="modulepreload" crossorigin href="/assets/gateway-CBy4KN8S.js">
-  <link rel="stylesheet" crossorigin href="/assets/index-B0AOriO2.css">
+<title>Genevo</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: #000; color: #f5f5f7; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  main { text-align: center; max-width: 360px; }
+  .word { font-size: 15px; font-weight: 600; letter-spacing: .42em; padding-left: .42em; margin-bottom: 28px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #2fe0c8; margin: 0 auto; box-shadow: 0 0 24px 6px rgba(47,224,200,.45); animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; transform: scale(.7); } }
+  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+  p { margin: 0; color: #a1a1a6; font-size: 15px; line-height: 1.6; }
+  button { margin-top: 22px; min-height: 48px; padding: 0 28px; border-radius: 999px; border: 0; background: #f5f5f7; color: #000; font-size: 16px; font-weight: 600; font-family: inherit; }
+  [hidden] { display: none !important; }
+</style>
 </head>
-<body><div id="root"></div><noscript>Aevos 需要 JavaScript。 Aevos needs JavaScript. <a href="blueprint/">設計藍圖 Blueprint</a></noscript></body>
+<body>
+<main>
+  <div class="word">GENEVO</div>
+  <section id="loading" role="status"><div class="dot"></div></section>
+  <section id="offline" hidden>
+    <p>Genevo is temporarily unavailable.<br />Please try again in a moment.</p>
+    <button id="retry" type="button">Try again</button>
+  </section>
+</main>
+<script>
+(function () {
+  // the old app's service worker must not keep serving the old page
+  if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
+  var loading = document.getElementById('loading'), offline = document.getElementById('offline');
+    function showOffline() { loading.hidden = true; offline.hidden = false; }
+  function showLoading() { offline.hidden = true; loading.hidden = false; }
+  function go() {
+    showLoading();
+    var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 8000);
+    fetch('demo/demo-endpoint.json?t=' + Date.now(), { cache: 'no-store', signal: ctl.signal })
+      .then(function (r) { if (!r.ok) throw new Error('json'); return r.json(); })
+      .then(function (j) {
+        var u = j && typeof j.endpoint === 'string' ? j.endpoint : '';
+        if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/?$/.test(u)) throw new Error('offline');
+        // make sure the tunnel answers before redirecting
+        return fetch(u, { mode: 'no-cors', cache: 'no-store', signal: ctl.signal }).then(function () { return u; });
+      })
+      .then(function (u) { clearTimeout(timer); location.replace(u.replace(/\/$/, '') + '/' + location.search + location.hash); })
+      .catch(function () { clearTimeout(timer); showOffline(); });
+  }
+  document.getElementById('retry').addEventListener('click', go);
+  go();
+})();
+</script>
+</body>
 </html>
