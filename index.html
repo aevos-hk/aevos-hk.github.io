@@ -1,58 +1,37 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8" />
+<!-- Founder 2026-12-06: the app has its own language switch; a browser translating it half-way showed "front page" -->
+<meta name="google" content="notranslate" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#000000" />
-<link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
-<title>Genevo</title>
-<style>
-  * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
-  body { background: #000; color: #f5f5f7; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; display: flex; align-items: center; justify-content: center; padding: 24px; }
-  main { text-align: center; max-width: 360px; }
-  .word { font-size: 15px; font-weight: 600; letter-spacing: .42em; padding-left: .42em; margin-bottom: 28px; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: #2fe0c8; margin: 0 auto; box-shadow: 0 0 24px 6px rgba(47,224,200,.45); animation: pulse 1.6s ease-in-out infinite; }
-  @keyframes pulse { 50% { opacity: .35; transform: scale(.7); } }
-  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
-  p { margin: 0; color: #a1a1a6; font-size: 15px; line-height: 1.6; }
-  button { margin-top: 22px; min-height: 48px; padding: 0 28px; border-radius: 999px; border: 0; background: #f5f5f7; color: #000; font-size: 16px; font-weight: 600; font-family: inherit; }
-  [hidden] { display: none !important; }
-</style>
+<meta name="referrer" content="no-referrer" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#F5F6F4" />
+<meta name="description" content="GenAevo｜面部、皮膚、頭髮護理" />
+<meta name="application-name" content="GenAevo" />
+<link rel="icon" href="./aevos/favicon-16.png" sizes="16x16" type="image/png" />
+<link rel="icon" href="./aevos/favicon-32.png" sizes="32x32" type="image/png" />
+<link rel="icon" href="./aevos/favicon-48.png" sizes="48x48" type="image/png" />
+<link rel="apple-touch-icon" href="./aevos/icon-180.png" sizes="180x180" />
+<link rel="manifest" href="./demo.webmanifest" />
+<!-- add to home screen: iOS Safari reads these, Android Chrome reads the manifest -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="GenAevo" />
+<meta name="format-detection" content="telephone=no" />
+<title>GenAevo｜面部、皮膚、頭髮護理</title>
+<!-- the page colour before the app has started (tokens.css --g-bg): light first, dark when that is the saved choice -->
+<style>html{background:#f5f6f4}html[data-theme=dark]{background:#0f1412}</style>
+<!-- face-hair launch (route A R-A10; route C 12-08): before any script has run, the start-up picture the app itself shows
+     first (Shell.tsx Boot: the mark, 56 px tall, in the middle of the page colour), at the same place and size, so the
+     first large paint needs no JavaScript and the app's own copy takes its place unchanged. Home is the conversation
+     (Founder 12-08), so the reference head this used to show is no longer what follows it.
+     Other builds: the condition is false and nothing is added. -->
+<style>.boot-fh{pointer-events:none;background:#f5f6f4;justify-content:center;align-items:center;margin:0;display:flex;position:fixed;inset:0}html[data-theme=dark] .boot-fh{background:#0f1412}.boot-fh img{width:123.47px;height:56px;display:block}</style>
+<script>try{var p=localStorage.getItem('aevos.demo.theme');if(p==='dark'||(p==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
+  <link rel="stylesheet" crossorigin href="./assets/demo-C7lLrKuC.css">
 </head>
-<body>
-<main>
-  <div class="word">GENEVO</div>
-  <section id="loading" role="status"><div class="dot"></div></section>
-  <section id="offline" hidden>
-    <p>Genevo is temporarily unavailable.<br />Please try again in a moment.</p>
-    <button id="retry" type="button">Try again</button>
-  </section>
-</main>
-<script>
-(function () {
-  // the old app's service worker must not keep serving the old page
-  if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
-  var loading = document.getElementById('loading'), offline = document.getElementById('offline');
-    function showOffline() { loading.hidden = true; offline.hidden = false; }
-  function showLoading() { offline.hidden = true; loading.hidden = false; }
-  function go() {
-    showLoading();
-    var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 8000);
-    fetch('demo/demo-endpoint.json?t=' + Date.now(), { cache: 'no-store', signal: ctl.signal })
-      .then(function (r) { if (!r.ok) throw new Error('json'); return r.json(); })
-      .then(function (j) {
-        var u = j && typeof j.endpoint === 'string' ? j.endpoint : '';
-        if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/?$/.test(u)) throw new Error('offline');
-        // make sure the tunnel answers before redirecting
-        return fetch(u, { mode: 'no-cors', cache: 'no-store', signal: ctl.signal }).then(function () { return u; });
-      })
-      .then(function (u) { clearTimeout(timer); location.replace(u.replace(/\/$/, '') + '/' + location.search + location.hash); })
-      .catch(function () { clearTimeout(timer); showOffline(); });
-  }
-  document.getElementById('retry').addEventListener('click', go);
-  go();
-})();
-</script>
-</body>
+<body><div id="root"></div><script>if('face-hair'==='face-hair'){document.documentElement.setAttribute('data-launch','face-hair');document.getElementById('root').innerHTML='<figure class="boot-fh" aria-hidden="true"><img src="./aevos/genaevo-mark.webp" width="123.47" height="56" alt="" fetchpriority="high"></figure>'}</script><noscript>GenAevo needs JavaScript to run. GenAevo 需要啟用 JavaScript 才能使用。GenAevo를 사용하려면 JavaScript가 필요합니다.</noscript><script>(function(){var d=0,go=function(){if(d)return;d=1;var e;e=document.createElement('link');e.rel='modulepreload';e.href="./assets/rolldown-runtime-4tVxZq34.js";e.crossOrigin='';document.head.appendChild(e);e=document.createElement('link');e.rel='modulepreload';e.href="./assets/jsx-runtime-gzR6375A.js";e.crossOrigin='';document.head.appendChild(e);e=document.createElement('link');e.rel='modulepreload';e.href="./assets/sse-C3K4-HtQ.js";e.crossOrigin='';document.head.appendChild(e);e=document.createElement('link');e.rel='modulepreload';e.href="./assets/i18n-DqerCYtL.js";e.crossOrigin='';document.head.appendChild(e);e=document.createElement('link');e.rel='modulepreload';e.href="./assets/focus-trap-DXUvD_5N.js";e.crossOrigin='';document.head.appendChild(e);e=document.createElement('link');e.rel='modulepreload';e.href="./assets/check-rdhBQ5O_.js";e.crossOrigin='';document.head.appendChild(e);e=document.createElement('link');e.rel='modulepreload';e.href="./assets/kit-DPhn6mCd.js";e.crossOrigin='';document.head.appendChild(e);e=document.createElement('link');e.rel='modulepreload';e.href="./assets/chevron-left-DCc2OxRk.js";e.crossOrigin='';document.head.appendChild(e);e=document.createElement('script');e.type='module';e.src="./assets/demo-BBB9dXcS.js";e.crossOrigin='';document.head.appendChild(e);},i=document.querySelector('.boot-fh img');if(!i||document.visibilityState==='hidden')return go();setTimeout(go,1500);(i.decode?i.decode():Promise.resolve()).then(function(){requestAnimationFrame(function(){setTimeout(go)})},go)})()</script></body>
 </html>
